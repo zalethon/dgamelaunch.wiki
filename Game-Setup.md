@@ -20,6 +20,17 @@ dgamelaunch is relatively-fragile, and not that good about reporting its errors.
 * Make sure all game definitions in dgamelaunch.conf have valid settings
 
 ## NetHack 5.0.0
+### Notes
+* If you build NetHack in an environment that contains `/usr/bin/gdb`, you will
+have to modify your `sysconf` file to comment out a line and 0 out another:
+```bash
+#GDBPATH=/usr/bin/gdb
+GREPPATH=/bin/grep
+# Values are priorities: 0 - do not use this method, 1 - low priority,
+# 2 - high priority.  Non-zero priority methods are tried in order.
+PANICTRACE_GDB=0
+PANICTRACE_LIBC=2
+```
 ### dgamelaunch.conf entry
 ```
 DEFINE {
