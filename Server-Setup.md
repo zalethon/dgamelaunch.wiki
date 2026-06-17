@@ -448,7 +448,7 @@ keys you wish to use. If you have some keyring or other software designed to
 manage this, I trust you know what you're doing by yourself.
 
 #### /etc/ssh/sshd_conf
-We should be done locally, so **on your REMOTE computer**, 
+We should be done locally, so **on your REMOTE computer**, edit
 `/etc/ssh/sshd_conf` (again using `nano` or whatever editor you prefer) and
 add these lines to the bottom:
 ```bash
@@ -483,7 +483,7 @@ apt install ufw
 
 Set ufw up like so:
 ```bash
-ufw default deny income
+ufw default deny incoming
 ufw default allow outgoing
 ufw allow 80
 ufw allow 443
