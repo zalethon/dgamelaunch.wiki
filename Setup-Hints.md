@@ -5,6 +5,12 @@ Reading the scripts, reading the dgamelaunch source code if you know (or can wor
 # General Tips
 * There _must_ be a file called "dgamelaunch" at the root of your chroot for shmem to work correctly and allow for shared games.
 * Adding a file owned by games:games to the root of your chroot called `dgldebug.log` will let dgl actually write to dgldebug.log
+* When building the chroot, and installing and testing games there, it's
+tempting to run as root instead of using `sudo` all the time -- don't do it.
+The primary reason for my recommendation against is that if you chroot as root,
+all the programs you run are run as root instead of (evidently) dropping
+privileges to the sudoer user... and this actually breaks NetHack. You get
+segfaults from getmailstatus().
 
 # Game setup
 ## All Games
