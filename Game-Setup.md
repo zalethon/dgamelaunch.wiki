@@ -31,6 +31,7 @@ GREPPATH=/bin/grep
 PANICTRACE_GDB=0
 PANICTRACE_LIBC=2
 ```
+* If you're getting a crash on startup and you see "getmailstatus" as one of the function calls, that was happening for me when I ran `chroot . <nethack>` while I was already root. Try it from a normal user account.
 ### dgamelaunch.conf entry
 ```
 DEFINE {
