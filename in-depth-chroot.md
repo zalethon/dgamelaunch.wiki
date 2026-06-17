@@ -313,41 +313,227 @@ There may also be some commands you will have to copy into `/bin`, in general
 understand generally how this works, though. :) (you can just copy `/bin/grep`
 etc)
 
-Here are all the steps together:
+# Server Setup
+To allow non-root users to use dgamelaunch, you have to `chmod` it because it has special privileges.
+```bash
+sudo chmod a+s <chroot-bin>/dgamelaunch
+```
+
+**NOTICE that** this is a relatively-dangerous thing to do... any user can run dgamelaunch on your system, which might potentially create a vulnerability if they somehow have write access to the binary.
+
+If you've installed dgamelaunch on a multi-user system, then users can just call the binary directly. If you want people to connect over the internet, but you don't want each of them to have their own logins, here are the steps.
+
+Set up a new user -- on Debian:
+```bash
+sudo adduser nethack
+```
+And follow the prompts. Name the user whatever you like, and give bogus info
+for everything other than password.
+
+Now edit `/etc/passwd`. The new user's line will look like this:
+```bash
+nethack:x:<uid>:<gid>:nethack,1,1,1,1:/home/nethack:/bin/bash
+```
+
+You need to modify the new user's line:
+```bash
+nethack:x:<uid>:<gid>:nethack,1,1,1,1:/home/nethack:/opt/dgamelaunch/bin/dgamelaunch.<date>
+```
+
+What we are doing there is setting the user nethack's login shell to the
+dgamelaunch binary. This way, when someone uses SSH to connect to your server,
+and logs in as nethack, they will be presented immediately with dgamelaunch, and
+will not see a shell when it exits.
+
+## Security
+Just extremely-basic stuff, in case you've never set up a webserver before. I'm
+not an expert. Nonetheless, listen -- as soon as you set your server up, and
+open it to the internet, it will start getting bombarded with attackers
+spamming ssh authorization attempts with various common usernames (including
+root) and probably some kind of dictionary attack script.
+
+If you set up a really good password on root, or if you have other common
+usernames on your system (see `journalctl -u ssh` example below), it's a matter
+of time before someone breaks in and maybe wreaks havoc.
+
+Here's sshd log from my server's first breath. It took only two hours!
+```
+Jun 16 06:18:30 dedirock-26589877 systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+Jun 16 06:18:30 dedirock-26589877 sshd[670]: Server listening on 0.0.0.0 port 22.
+Jun 16 06:18:30 dedirock-26589877 sshd[670]: Server listening on :: port 22.
+Jun 16 06:18:30 dedirock-26589877 systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+Jun 16 06:42:54 dedirock-26589877 sshd-session[868]: Connection reset by 178.130.47.195 port 46334 [preauth]
+Jun 16 07:26:27 dedirock-26589877 sshd-session[892]: banner exchange: Connection from 52.14.238.54 port 56106: invalid format
+Jun 16 08:14:51 dedirock-26589877 sshd-session[906]: banner exchange: Connection from 172.235.41.245 port 41596: invalid format
+Jun 16 08:36:16 dedirock-26589877 sshd-session[916]: Unable to negotiate with 172.236.228.86 port 52748: no matching host key type found. Their offer: ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nist>
+Jun 16 08:39:37 dedirock-26589877 sshd-session[921]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:39:39 dedirock-26589877 sshd-session[921]: Failed password for root from 160.187.174.22 port 53978 ssh2
+Jun 16 08:39:41 dedirock-26589877 sshd-session[921]: Connection closed by authenticating user root 160.187.174.22 port 53978 [preauth]
+Jun 16 08:39:43 dedirock-26589877 unix_chkpwd[926]: password check failed for user (root)
+Jun 16 08:39:43 dedirock-26589877 sshd-session[924]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:39:44 dedirock-26589877 sshd-session[924]: Failed password for root from 160.187.174.22 port 57230 ssh2
+Jun 16 08:39:45 dedirock-26589877 sshd-session[924]: Connection closed by authenticating user root 160.187.174.22 port 57230 [preauth]
+Jun 16 08:39:46 dedirock-26589877 sshd-session[927]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:39:48 dedirock-26589877 sshd-session[927]: Failed password for root from 160.187.174.22 port 57236 ssh2
+Jun 16 08:39:50 dedirock-26589877 sshd-session[927]: Connection closed by authenticating user root 160.187.174.22 port 57236 [preauth]
+Jun 16 08:39:52 dedirock-26589877 unix_chkpwd[932]: password check failed for user (root)
+Jun 16 08:39:52 dedirock-26589877 sshd-session[930]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:39:54 dedirock-26589877 sshd-session[930]: Failed password for root from 160.187.174.22 port 58674 ssh2
+Jun 16 08:39:55 dedirock-26589877 sshd-session[930]: Connection closed by authenticating user root 160.187.174.22 port 58674 [preauth]
+Jun 16 08:39:58 dedirock-26589877 sshd-session[933]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:40:00 dedirock-26589877 sshd-session[933]: Failed password for root from 160.187.174.22 port 58684 ssh2
+Jun 16 08:40:01 dedirock-26589877 sshd-session[933]: Connection closed by authenticating user root 160.187.174.22 port 58684 [preauth]
+Jun 16 08:40:03 dedirock-26589877 unix_chkpwd[938]: password check failed for user (root)
+Jun 16 08:40:03 dedirock-26589877 sshd-session[936]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=160.187.174.22  user=root
+Jun 16 08:40:05 dedirock-26589877 sshd-session[936]: Failed password for root from 160.187.174.22 port 36888 ssh2
+Jun 16 08:40:07 dedirock-26589877 sshd-session[936]: Connection closed by authenticating user root 160.187.174.22 port 36888 [preauth]
+```
+### sshd
+The simplest way to protect against this, from the very first, is to disable
+password authentication and use ssh keys.
+
+#### "wait idek how to make a key"
+Here's the simple way to set up an ssh key. You have two computers, your LOCAL
+computer, and your REMOTE computer. The REMOTE is the one you are shelling
+into, using your LOCAL computer.
+
+**On your LOCAL computer:** open your command prompt, on windows or linux or
+probably mac it's the same command:
+```bash
+ssh-keygen
+```
+You will see:
+```bash
+  Generating public/private ed25519 key pair.
+  Enter file in which to save the key (/home/skye/.ssh/id_ed25519):
+```
+
+You enter a filename, make sure it is in your .ssh folder. If you like, enter a
+password. You can also pass options to ssh-keygen to change the type of key that
+is generated, etc. Out of scope for this document.
+
+**On your REMOTE computer:** I'm assuming linux here. If you already have an
+`authorized_keys` file in `${HOME}/.ssh`, skip this next step. Otherwise, run
+the following commands:
+```bash
+$(umask 0066; touch ~/.ssh/authorized_keys)
+```
+`$()` executes the commands in a subshell (so umask doesn't mess with your head
+later); `umask` sets a mask over the default file creation mode. tl;dr it sets
+`authorized_keys` so no one else can read or write but you. `touch` creates a
+file or updates it.
+
+Now, open `~/.ssh/authorized_keys` with whatever text editor you like. I just
+use nano, it's pretty intuitive:
+```bash
+nano ~/.ssh/authorized_keys
+```
+
+Back **on your LOCAL computer**, take a look in the directory you saved your
+key to (eg `/home/skye/.ssh/`) and open `key_file.pub` where `key_file` is
+whatever you saved the key as. (eg id_ed25519)
+
+There should be only one line of text. Copy this line of text from that file,
+and paste it into the `authorized_keys` file **on your REMOTE computer**. Note
+-- DO NOT copy or upload the other key_file` file; that is your "private" key,
+and is what will allow you to access your server as you.
+
+Save the file there. **on your LOCAL computer**, type the following command:
+```bash
+ssh-add <path-to-key_file>
+```
+
+This will, for at least the current session, tell ssh that this is among the
+keys you wish to use. If you have some keyring or other software designed to
+manage this, I trust you know what you're doing by yourself.
+
+#### /etc/ssh/sshd_conf
+We should be done locally, so **on your REMOTE computer**, 
+`/etc/ssh/sshd_conf` (again using `nano` or whatever editor you prefer) and
+add these lines to the bottom:
+```bash
+# local changes/site configuration
+PasswordAuthentication no
+# Match User nethack,nethackdev
+#         PasswordAuthentication yes
+```
+These lines turn off password authentication.
+
+If you uncomment the last two lines, it will do so except for the `nethack` and
+`nethackdev` users. If an attacker guesses one of these passwords, they'll be
+dropped into dgamelaunch. Whether they can do anything from there, I don't know.
+Many public servers in the wild either have no password on the `dgamelaunch`
+login user, or have a publicly-available private key for logging into the
+server. The choice is yours.
+
+Now, run `systemctl restart sshd`, and BEFORE you log out of your current SSH
+session, try logging in with a second session. You might have to `ssh-add` your
+key again. You might have to check the permissions on `authorized_keys` -- they
+should be 0600, or readable/writable for owner only. Double-check that your
+public key is copied exactly.
+
+If it works, then you're all set. Those dictionary attacks will probably just
+stop at this point, but we're going to take another couple of precautions.
+
+### Firewall
+Download and install `ufw` or your preferred firewall.
+```bash
+apt install ufw
+```
+
+Set ufw up like so:
+```bash
+ufw default deny income
+ufw default allow outgoing
+ufw allow 80
+ufw allow 443
+ufw limit 22
+```
+This will allow deny incoming traffic by default, allow it on 80 and 443, and
+limit it on 22. "Limit" means rate-limit, if someone connects some number of
+times in too-quick succession, it will just start refusing to connect.
+
+Don't forget to enable it:
+```bash
+ufw enable
+```
+
+And use `ufw status` to double-check your settings. Output:
+```bash
+Status: active
+
+To                         Action      From
+--                         ------      ----
+443                        ALLOW       Anywhere
+22                         LIMIT       Anywhere
+80                         ALLOW       Anywhere
+443 (v6)                   ALLOW       Anywhere (v6)
+22 (v6)                    LIMIT       Anywhere (v6)
+80 (v6)                    ALLOW       Anywhere (v6)
+```
+
+If you run other services on your server, you'll have to allow those ports.
+
+### fail2ban
+fail2ban performs a kind of similar function to ufw's rate-limiting on port 22:
+it will automatically ban IP addresses guilty of failed authorization attempts,
+for a configurable period of time. This one worked out of the box for me.
 
 ```bash
-./autogen.sh --prefix=/srv/dgamelaunch --enable-debugfile --enable-sqlite \
-             --enable-shmem --with-sqlite-db=/var/dgl/dgamelaunch.db \
-             --with-config-file=/srv/dgamelaunch/etc/dgl/dgamelaunch.conf
-make all
-mkdir -p /srv/dgamelaunch
-cd /srv/dgamelaunch
-mkdir -p ./etc/dgl/menu ./var/dgl/userdata ./var/dgl/inprogress ./mail \
-         ./usr/lib ./usr/lib64 ./usr/share/terminfo ./bin ./dev
-mount --bind /usr/lib ./usr/lib
-mount -o remount,bind,ro /usr/lib ./usr/lib
-mount --bind /usr/lib64 ./usr/lib64
-mount -o remount,bind,ro /usr/lib64 ./usr/lib64
-mount --bind /usr/share/terminfo ./usr/share/terminfo
-mount -o remount,bind,ro /usr/share/terminfo ./usr/share/terminfo
-ln -s /usr/lib ./lib
-ln -s /usr/lib64 ./lib64
-sqlite3 "./var/dgl/dgamelaunch.db" "create table dglusers \
-                                    (id integer primary key, username text, \
-                                    email text, env text, password text, \
-                                    flags integer);"
-cd dev
-mknod urandom c 1 9
-cd ..
-chown -R games:games var mail
-cp <source-dir>/examples/dgl_menu*.txt <source-dir>/examples/dgl-banner \
-   ./etc/dgl/menu
-cp <source-dir>/examples/dgamelaunch.conf.orig ./etc/dgl/dgamelaunch.conf
-cp <source-dir>/dgl-default-rcfile ./etc/dgl
-chown games:games ./var/dgl/dgamelaunch.db
-cp <source-dir>/ee <source-dir>/virus <source-dir>/dgamelaunch \
-   ./bin
-chown root:root ./bin/dgamelaunch
-chmod a+s ./bin/dgamelaunch
-touch dgamelaunch
+apt install fail2ban
+
+# later...
+fail2ban-client banned
 ```
+
+Example output from `fail2ban-client banned`:
+```bash
+[{'sshd': ['91.xx.xx.xx']}]
+```
+
+It is probably worthwhile to learn how to configure fail2ban for yourself. I
+plan on doing so, but since it worked immediately, I didn't feel a pressing
+need. Truth be told, once I changed ssh config and installed ufw, fail2ban
+stopped catching quite as many attackers; presumably it stopped being worth
+their effort to try. But it caught that one just above, that's real output
+(with "x"s superimposed by me).
